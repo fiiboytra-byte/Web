@@ -1,0 +1,186 @@
+### ShopLane API — example requests
+### Open in VS Code with the "REST Client" extension (humao.rest-client),
+### then click "Send Request" above any request. Start the server first: npm run dev
+
+@base = http://localhost:3000/api
+
+### API index (all endpoints)
+GET {{base}}
+
+### Health check
+GET {{base}}/health
+
+### ---------- Analytics ----------
+
+### Headline numbers for the latest month
+GET {{base}}/analytics/summary
+
+### Summary for a specific month
+GET {{base}}/analytics/summary?month=2026-07
+
+### Cancellation rate per month
+GET {{base}}/analytics/monthly
+
+### Monthly trend for the app only
+GET {{base}}/analytics/monthly?channel=app
+
+### Cancellations by reason (October)
+GET {{base}}/analytics/reasons?month=2026-10
+
+### Each reason over time
+GET {{base}}/analytics/reasons-by-month
+
+### Rate by channel and by payment method
+GET {{base}}/analytics/by-channel
+###
+GET {{base}}/analytics/by-payment
+
+### How fast each type of cancellation happens
+GET {{base}}/analytics/hours-to-cancel
+
+### Estimated cost per month at full volume
+GET {{base}}/analytics/cost
+
+### Payback of the recommended option
+GET {{base}}/analytics/payback?optionId=OPT-B
+
+### ---------- Orders ----------
+
+### List cancelled October orders, most valuable first
+GET {{base}}/orders?status=cancelled&month=2026-10&sort=-orderValueUsd&limit=20
+
+### Out-of-stock cancellations between two dates
+GET {{base}}/orders?reason=out_of_stock&from=2026-09-01&to=2026-10-31
+
+### Allowed values for channels, statuses, reasons
+GET {{base}}/orders/meta/options
+
+### One order
+GET {{base}}/orders/SL-100001
+
+### Create an order
+# @name newOrder
+POST {{base}}/orders
+Content-Type: application/json
+
+{
+  "channel": "app",
+  "paymentMethod": "card",
+  "orderValueUsd": 89.5
+}
+
+### Self-service cancel (FR-03) — works only while status is "placed"
+POST {{base}}/orders/{{newOrder.response.body.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "delivery_too_slow",
+  "hoursToCancel": 18
+}
+
+### Move an order forward: placed -> picked -> shipped -> delivered
+PATCH {{base}}/orders/SL-100001
+Content-Type: application/json
+
+{ "status": "picked" }
+
+### Delete an order
+DELETE {{base}}/orders/SL-106001
+
+### Download orders as CSV (for Excel / Power BI)
+GET {{base}}/export/orders.csv?status=cancelled
+
+### ---------- Project data ----------
+
+GET {{base}}/project
+
+###
+GET {{base}}/stakeholders?influenceLevel=High
+
+### Add a stakeholder
+POST {{base}}/stakeholders
+Content-Type: application/json
+
+{
+  "name": "Legal Counsel",
+  "role": "Reviews refund and data policies",
+  "interest": "Compliance",
+  "influenceLevel": "Medium",
+  "interestLevel": "Low"
+}
+
+###
+GET {{base}}/raci
+
+###
+GET {{base}}/pain-points
+
+### Functional "Must" requirements
+GET {{base}}/requirements?type=functional&priority=Must
+
+### Search requirements
+GET {{base}}/requirements?q=stock
+
+### Traceability for a requirement
+GET {{base}}/requirements/BR-02/trace
+
+### Add a requirement (id is generated: FR-09)
+POST {{base}}/requirements
+Content-Type: application/json
+
+{
+  "type": "functional",
+  "title": "Let customers change the delivery date before dispatch",
+  "priority": "Could",
+  "status": "Draft",
+  "tracesTo": "BR-03"
+}
+
+### Approve a requirement
+PATCH {{base}}/requirements/FR-04
+Content-Type: application/json
+
+{ "status": "Approved" }
+
+###
+GET {{base}}/user-stories
+
+###
+GET {{base}}/options
+
+###
+GET {{base}}/roadmap
+
+### Record current KPI value
+PATCH {{base}}/kpis/KPI-1
+Content-Type: application/json
+
+{ "current": 11.2 }
+
+### Open high-impact risks
+GET {{base}}/risks?impact=High&status=Open
+
+### Add a risk
+POST {{base}}/risks
+Content-Type: application/json
+
+{
+  "risk": "Peak season code freeze delays Phase 3",
+  "likelihood": "Medium",
+  "impact": "High",
+  "mitigation": "Ship self-service cancel before 15 November",
+  "owner": "Product Owner",
+  "status": "Open"
+}
+
+### Portfolio checklist
+GET {{base}}/checklist
+
+###
+PATCH {{base}}/checklist/d1
+Content-Type: application/json
+
+{ "done": true }
+
+### Reset all data to the original sample
+POST {{base}}/admin/reset

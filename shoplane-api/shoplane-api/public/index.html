@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ShopLane Cancellations Case Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with a sticky section nav; the case moves top to bottom like a BA engagement, problem to recommendation. */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #142033;
+  --muted: #5a6779;
+  --line: #dde3ec;
+  --accent: #2346c8;
+  --accent-soft: #e6ebfb;
+  --bad: #c2362f;
+  --bad-soft: #fbeceb;
+  --good: #1f7a4d;
+  --good-soft: #e5f3ec;
+  --warn: #9a6400;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141d; --surface: #151d29; --ink: #e6ebf3; --muted: #9aa6b8; --line: #263244;
+    --accent: #7d9bff; --accent-soft: #1c2a4f; --bad: #f07a72; --bad-soft: #3a1f1f;
+    --good: #5fcf96; --good-soft: #17332a; --warn: #e2b04f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141d; --surface: #151d29; --ink: #e6ebf3; --muted: #9aa6b8; --line: #263244;
+  --accent: #7d9bff; --accent-soft: #1c2a4f; --bad: #f07a72; --bad-soft: #3a1f1f;
+  --good: #5fcf96; --good-soft: #17332a; --warn: #e2b04f; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 65ch; }
+a { color: var(--accent); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* Header + nav */
+header.top { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+header.top .wrap { display: flex; align-items: center; gap: 24px; padding-block: 12px; }
+.brand { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+.brand span { color: var(--accent); }
+nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+nav::-webkit-scrollbar { display: none; }
+nav a { font-size: 0.85rem; color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+nav a:hover, nav a:focus-visible { color: var(--ink); background: var(--accent-soft); outline: none; }
+
+/* Hero */
+.hero { padding-block: 64px 48px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: end; }
+.hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); letter-spacing: -0.02em; margin-top: 12px; }
+.hero p.lede { margin-top: 20px; font-size: 1.1rem; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.tag { font-family: var(--font-mono); font-size: 0.75rem; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); background: var(--surface); }
+.result { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: grid; gap: 16px; }
+.result .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.result .big { font-family: var(--font-display); font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.result .from { color: var(--bad); }
+.result .to { color: var(--good); }
+.result .arrow { color: var(--muted); font-size: 1.6rem; }
+.result small { color: var(--muted); font-size: 0.85rem; }
+.note { font-size: 0.8rem; color: var(--muted); }
+
+/* Sections */
+section { padding-block: 56px; border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 28px; }
+.sec-head p { color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-2 > * { min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+ol.clean, ul.clean { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
+
+/* Tables */
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.p-high, .p-must { background: var(--bad-soft); color: var(--bad); }
+.p-med, .p-should { background: var(--accent-soft); color: var(--accent); }
+.p-low, .p-could { background: var(--good-soft); color: var(--good); }
+.raci td:not(:first-child), .raci th:not(:first-child) { text-align: center; font-family: var(--font-mono); }
+.raci td.r { color: var(--accent); font-weight: 600; }
+.raci td.a { color: var(--bad); font-weight: 600; }
+
+/* As-Is flow */
+.flow { display: grid; gap: 0; }
+.flow-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1.2fr); align-items: center; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-weight: 500; text-align: center; }
+.step.decision { border-style: dashed; border-color: var(--muted); }
+.step small { display: block; color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+.down { height: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1.2fr); }
+.down::before { content: ""; justify-self: center; width: 1px; background: var(--muted); }
+.exit-line { position: relative; height: 1px; background: var(--bad); margin-inline: 8px; }
+.exit-line::after { content: ""; position: absolute; right: -2px; top: -4px; border: 4.5px solid transparent; border-left: 7px solid var(--bad); border-right: 0; }
+.exit-line span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.exit { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 10px; padding: 12px 16px; }
+.exit strong { display: block; }
+.exit .share { font-family: var(--font-mono); color: var(--bad); font-weight: 500; }
+.exit p { font-size: 0.85rem; color: var(--muted); }
+
+/* Chart */
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { font-family: var(--font-mono); }
+.stack { display: flex; height: 36px; border-radius: 8px; overflow: hidden; margin-top: 14px; }
+.stack div { display: grid; place-items: center; color: #fff; font-family: var(--font-mono); font-size: 0.8rem; min-width: 0; }
+.legend { display: grid; gap: 8px; margin-top: 16px; font-size: 0.9rem; }
+.legend div { display: flex; align-items: center; gap: 10px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.legend .mono { margin-left: auto; color: var(--muted); }
+pre.csv { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; margin: 0; }
+.why { counter-reset: why; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.why li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: baseline; }
+.why li::before { counter-increment: why; content: "Why " counter(why); font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.why li:last-child { color: var(--bad); font-weight: 500; }
+
+/* Requirements tabs */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tabs button { font: inherit; font-size: 0.9rem; border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stories { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.story { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 10px; align-content: start; }
+.story .id { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.story blockquote { margin: 0; font-style: italic; }
+.story ul { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; color: var(--muted); display: grid; gap: 6px; }
+.story b { color: var(--ink); font-weight: 600; }
+
+/* Options */
+.options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.option { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; align-content: start; }
+.option.rec { border: 2px solid var(--accent); }
+.option .badge { justify-self: start; font-family: var(--font-mono); font-size: 0.7rem; background: var(--accent); color: var(--surface); padding: 2px 8px; border-radius: 999px; }
+.option dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 0.88rem; }
+.option dt { color: var(--muted); }
+.option dd { margin: 0; font-family: var(--font-mono); text-align: right; }
+.option p { font-size: 0.9rem; color: var(--muted); }
+.tobe { counter-reset: tb; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tobe li { background: var(--good-soft); border-radius: 10px; padding: 14px 16px; font-size: 0.9rem; }
+.tobe li::before { counter-increment: tb; content: counter(tb); display: block; font-family: var(--font-mono); color: var(--good); font-size: 0.8rem; margin-bottom: 4px; }
+
+/* Roadmap */
+.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+.phase { padding: 20px 16px 0 0; border-top: 3px solid var(--line); position: relative; }
+.phase::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+.phase .when { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); margin-top: 4px; }
+.phase p { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+
+/* Checklist */
+.checks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.checks label { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; cursor: pointer; font-size: 0.92rem; }
+.checks input { margin-top: 4px; accent-color: var(--accent); }
+.checks small { display: block; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; }
+.checks input:checked + span { color: var(--muted); text-decoration: line-through; }
+.progress { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding-block: 32px 48px; color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 820px) {
+  .hero, .grid-2, .stories, .options, .checks { grid-template-columns: 1fr; }
+  .hero { padding-block: 40px 32px; gap: 28px; }
+  .tobe { grid-template-columns: 1fr 1fr; }
+  .road { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+  .brand { display: none; }
+}
+@media (max-width: 560px) {
+  .flow-row, .down { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); }
+  .exit-line span { display: none; }
+  .exit p { display: none; }
+  .tobe, .road { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Live API status */
+.live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); white-space: nowrap; text-decoration: none; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.live.on i { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+.live.on { color: var(--good); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">ShopLane <span>/</span> BA Case</div>
+    <nav aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#stakeholders">Stakeholders</a>
+      <a href="#as-is">As-Is</a>
+      <a href="#data">Data</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#solution">Solution</a>
+      <a href="#delivery">Delivery</a>
+      <a href="#portfolio">Portfolio</a>
+    </nav>
+    <a class="live" id="live" href="/api" title="API status"><i></i><span>Static</span></a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">Business analysis case study · E-commerce operations</div>
+      <h1>Why 1 in 7 online orders gets cancelled, and how to fix it</h1>
+      <p class="lede">A full business analysis engagement at ShopLane, a mid-size online retailer: stakeholder interviews, process mapping, data analysis, requirements and a costed recommendation.</p>
+      <div class="tags">
+        <span class="tag">Process mapping</span><span class="tag">Root cause analysis</span><span class="tag">SQL / Excel</span><span class="tag">BRD &amp; user stories</span><span class="tag">Options analysis</span>
+      </div>
+    </div>
+    <aside class="result" aria-label="Projected result">
+      <div class="eyebrow">Cancellation rate</div>
+      <div class="row">
+        <div><div class="big from" id="live-rate">14.0%</div><small id="live-month">Oct 2026</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div><div class="big to">&lt;7%</div><small>Target, May 2027</small></div>
+      </div>
+      <div class="row"><small>Monthly handling cost today</small><span class="mono" id="live-cost">$50,400</span></div>
+      <div class="row"><small>Recommended investment</small><span class="mono">$120,000</span></div>
+      <p class="note">ShopLane is a fictional company. All figures are sample data for practice.</p>
+    </aside>
+  </div>
+
+  <section id="overview">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">1 · Overview</div>
+        <h2>Cancellations more than doubled after two system changes</h2>
+        <p>ShopLane processes about 40,000 online orders a month across web and app, with two warehouses and three delivery partners. Between May and October 2026, cancellations rose from 6% to 14% of orders. Each one costs about $9 in handling and payment fees, plus the lost sale.</p>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Objectives</h3>
+          <ol class="clean" style="margin-top:10px">
+            <li>Find the root causes of the rise in cancellations.</li>
+            <li>Recommend changes that bring the rate below 7% within six months.</li>
+            <li>Write requirements product and operations teams can build from.</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <h3>Scope</h3>
+          <div class="grid-2" style="margin-top:10px; gap:16px; font-size:0.9rem">
+            <div><div class="eyebrow" style="color:var(--good)">In</div><ul class="clean"><li>Web and app orders</li><li>Checkout, stock, payment, tracking</li><li>Customer and system cancels</li><li>Support cancel handling</li></ul></div>
+            <div><div class="eyebrow" style="color:var(--bad)">Out</div><ul class="clean"><li>In-store and phone orders</li><li>Returns after delivery</li><li>Supplier pricing</li><li>Marketing campaigns</li></ul></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="stakeholders">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">2 · Stakeholders</div>
+        <h2>Six groups, led by the Head of E-commerce as sponsor</h2>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Stakeholder</th><th>Role</th><th>Main interest</th><th>Influence</th><th>Interest</th></tr></thead>
+          <tbody>
+            <tr><td><b>Head of E-commerce</b></td><td>Project sponsor</td><td>Revenue and conversion</td><td><span class="pill p-high">High</span></td><td><span class="pill p-high">High</span></td></tr>
+            <tr><td><b>Operations Manager</b></td><td>Owns fulfilment</td><td>Fewer failed shipments, lower cost</td><td><span class="pill p-high">High</span></td><td><span class="pill p-high">High</span></td></tr>
+            <tr><td><b>Product Owner</b></td><td>Owns checkout and tracking</td><td>A clear, prioritised backlog</td><td><span class="pill p-med">Medium</span></td><td><span class="pill p-high">High</span></td></tr>
+            <tr><td><b>Customer Service Lead</b></td><td>Handles cancel requests</td><td>Fewer contacts, faster answers</td><td><span class="pill p-med">Medium</span></td><td><span class="pill p-high">High</span></td></tr>
+            <tr><td><b>Finance Analyst</b></td><td>Tracks fees and refunds</td><td>Lower refund and payment costs</td><td><span class="pill p-med">Medium</span></td><td><span class="pill p-med">Medium</span></td></tr>
+            <tr><td><b>IT / Integration Lead</b></td><td>Owns inventory and payments</td><td>Feasible, low-risk changes</td><td><span class="pill p-high">High</span></td><td><span class="pill p-med">Medium</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 style="margin:32px 0 12px">RACI matrix</h3>
+      <div class="table-scroll">
+        <table class="raci">
+          <thead><tr><th>Activity</th><th>BA</th><th>Sponsor</th><th>Ops</th><th>Product</th><th>CS</th><th>IT</th></tr></thead>
+          <tbody>
+            <tr><td>Stakeholder interviews</td><td class="r">R</td><td class="a">A</td><td>C</td><td>C</td><td>C</td><td>C</td></tr>
+            <tr><td>As-Is process map</td><td class="r">R</td><td>I</td><td>C</td><td>C</td><td>C</td><td>C</td></tr>
+            <tr><td>Data analysis</td><td class="r">R</td><td class="a">A</td><td>C</td><td>I</td><td>C</td><td>C</td></tr>
+            <tr><td>Requirements sign-off</td><td class="r">R</td><td class="a">A</td><td>C</td><td>C</td><td>C</td><td>C</td></tr>
+            <tr><td>Solution selection</td><td>C</td><td class="a">A</td><td>C</td><td class="r">R</td><td>I</td><td>C</td></tr>
+            <tr><td>Implementation</td><td>C</td><td class="a">A</td><td class="r">R</td><td class="r">R</td><td>I</td><td class="r">R</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">R = Responsible · A = Accountable · C = Consulted · I = Informed</p>
+    </div>
+  </section>
+
+  <section id="as-is">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">3 · Current-state process</div>
+        <h2>Orders drop out at three points in the flow</h2>
+        <p>Mapped from interviews and walk-throughs with operations and support. These three exits account for 93% of cancellations; duplicates and address errors make up the rest.</p>
+      </div>
+      <div class="flow" role="img" aria-label="As-Is order flow with three cancellation exits">
+        <div class="flow-row"><div class="step">Customer places order</div><div></div><div></div></div>
+        <div class="down"></div>
+        <div class="flow-row"><div class="step decision">Payment approved?</div><div class="exit-line"><span>no</span></div><div class="exit"><strong>Payment declined <span class="share">31%</span></strong><p>Stricter fraud rules since the July gateway change</p></div></div>
+        <div class="down"></div>
+        <div class="flow-row"><div class="step">Waits for stock sync<small>batch, every 4 hours</small></div><div></div><div></div></div>
+        <div class="down"></div>
+        <div class="flow-row"><div class="step decision">Still in stock?</div><div class="exit-line"><span>no</span></div><div class="exit"><strong>Out of stock <span class="share">24%</span></strong><p>Item sold out before the stock data refreshed</p></div></div>
+        <div class="down"></div>
+        <div class="flow-row"><div class="step">Pick and pack<small>up to 48 hours</small></div><div class="exit-line"><span>too slow</span></div><div class="exit"><strong>Customer cancels <span class="share">38%</span></strong><p>No self-service; 26-minute chat wait</p></div></div>
+        <div class="down"></div>
+        <div class="flow-row"><div class="step">Shipped<small>5.2 days average to deliver</small></div><div></div><div></div></div>
+      </div>
+      <h3 style="margin:36px 0 12px">Pain points</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Pain point</th><th>Evidence</th><th>Who feels it</th></tr></thead>
+          <tbody>
+            <tr><td>Stock syncs every 4 hours since the June inventory migration</td><td>Customers buy items already sold out</td><td>Customers, Operations</td></tr>
+            <tr><td>New payment gateway declines more cards as suspected fraud</td><td>Decline rate up from 3% to 9%</td><td>Customers, Finance</td></tr>
+            <tr><td>No self-service cancel or order edit</td><td>26-minute average chat wait</td><td>Customers, Support</td></tr>
+            <tr><td>Checkout promises 2–3 day delivery; actual is 5.2 days</td><td>Most customer cancels cite delivery time</td><td>Customers</td></tr>
+            <tr><td>Cancel reasons stored as free text</td><td>Reports need 2 days of manual tagging</td><td>Support, BA</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">4 · Data analysis</div>
+        <h2>The rate rose every month after June, reaching 14.0%</h2>
+        <p>About 5,600 of 40,000 orders were cancelled in October, costing roughly $50,400 in handling before lost sales.</p>
+      </div>
+      <div class="grid-2">
+        <div class="panel chart">
+          <h3>Cancelled orders, % of all orders</h3>
+          <p class="note">May to Oct 2026 · sample data</p>
+          <svg viewBox="0 0 720 300" role="img" aria-label="Cancellation rate rose from 6.1% in May to 14.0% in October, against a 7% target">
+            <line x1="40" x2="700" y1="260" y2="260" stroke="var(--line)"/>
+            <line x1="40" x2="700" y1="163.75" y2="163.75" stroke="var(--good)" stroke-dasharray="6 5"/>
+            <text x="700" y="184" text-anchor="end" font-size="13" fill="var(--good)">Target 7%</text>
+            <line x1="180" x2="180" y1="40" y2="130" stroke="var(--muted)" stroke-dasharray="3 4"/>
+            <text x="172" y="40" text-anchor="end" font-size="12" fill="var(--muted)">Inventory migrated</text>
+            <line x1="300" x2="300" y1="40" y2="110" stroke="var(--muted)" stroke-dasharray="3 4"/>
+            <text x="308" y="40" font-size="12" fill="var(--muted)">New payment gateway</text>
+            <polyline points="60,176.1 180,158.25 300,137.6 420,111.5 540,86.75 660,67.5" fill="none" stroke="var(--bad)" stroke-width="3" stroke-linejoin="round"/>
+            <g fill="var(--bad)">
+              <circle cx="60" cy="176.1" r="5"/><circle cx="180" cy="158.25" r="5"/><circle cx="300" cy="137.6" r="5"/><circle cx="420" cy="111.5" r="5"/><circle cx="540" cy="86.75" r="5"/><circle cx="660" cy="67.5" r="6.5"/>
+            </g>
+            <g font-size="13" fill="var(--ink)" text-anchor="middle">
+              <text x="60" y="200">6.1%</text><text x="196" y="182">7.4%</text><text x="300" y="125">8.9%</text><text x="420" y="99">10.8%</text><text x="540" y="74">12.6%</text><text x="660" y="52" font-weight="600">14.0%</text>
+            </g>
+            <g font-size="13" fill="var(--muted)" text-anchor="middle">
+              <text x="60" y="284">May</text><text x="180" y="284">Jun</text><text x="300" y="284">Jul</text><text x="420" y="284">Aug</text><text x="540" y="284">Sep</text><text x="660" y="284">Oct</text>
+            </g>
+          </svg>
+        </div>
+        <div class="panel">
+          <h3>October cancellations by reason</h3>
+          <p class="note">5,600 orders</p>
+          <div class="stack" aria-hidden="true">
+            <div data-share="delivery_too_slow" style="width:38%; background:var(--bad)">38%</div>
+            <div data-share="payment_declined" style="width:31%; background:var(--accent)">31%</div>
+            <div data-share="out_of_stock" style="width:24%; background:var(--warn)">24%</div>
+            <div data-share="other" style="width:7%; background:var(--muted)"></div>
+          </div>
+          <div class="legend">
+            <div><i style="background:var(--bad)"></i>Customer cancelled, mostly "too slow"<span class="mono" data-reason="delivery_too_slow">2,128</span></div>
+            <div><i style="background:var(--accent)"></i>Payment declined by fraud rules<span class="mono" data-reason="payment_declined">1,736</span></div>
+            <div><i style="background:var(--warn)"></i>Out of stock after ordering<span class="mono" data-reason="out_of_stock">1,344</span></div>
+            <div><i style="background:var(--muted)"></i>Duplicates, address errors<span class="mono" data-reason="other">392</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:24px">
+        <div class="panel">
+          <h3>5 Whys: out-of-stock cancellations</h3>
+          <ol class="why" style="margin-top:14px">
+            <li>The item was out of stock when the order was processed.</li>
+            <li>The website showed it as available.</li>
+            <li>Stock data on the site was up to 4 hours old.</li>
+            <li>The new inventory system syncs in batches.</li>
+            <li>Real-time sync was cut from the June migration to hit the deadline.</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <h3>Analyses to run</h3>
+          <ul class="clean" style="margin-top:10px">
+            <li>Cancel rate by month, channel and payment method (pivot or <span class="mono">GROUP BY</span>)</li>
+            <li>Average hours to cancel, by reason</li>
+            <li>Value of cancelled orders by reason, to size revenue at stake</li>
+            <li>Decline rate by card type before and after July</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin:32px 0 12px">Sample dataset</h3>
+      <pre class="csv">order_id,order_date,channel,payment_method,status,cancel_reason,hours_to_cancel,order_value_usd
+SL-100231,2026-10-02,web,card,cancelled,payment_declined,0.1,84.50
+SL-100232,2026-10-02,app,card,delivered,,,129.00
+SL-100233,2026-10-03,web,wallet,cancelled,out_of_stock,2.5,45.90
+SL-100234,2026-10-03,app,card,cancelled,delivery_too_slow,22.0,310.00
+SL-100235,2026-10-04,web,card,delivered,,,62.75
+SL-100236,2026-10-04,web,card,cancelled,payment_declined,0.2,199.99
+SL-100237,2026-10-05,app,wallet,cancelled,delivery_too_slow,30.5,74.20
+SL-100238,2026-10-05,web,card,delivered,,,18.40
+SL-100239,2026-10-06,app,card,cancelled,out_of_stock,3.8,56.00
+SL-100240,2026-10-06,web,cash_on_delivery,cancelled,duplicate_order,1.0,33.10</pre>
+    </div>
+  </section>
+
+  <section id="requirements">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">5 · Requirements</div>
+        <h2>Requirements that target the three main causes</h2>
+        <p>Each requirement traces back to a pain point in the current-state process.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Requirement types">
+        <button role="tab" id="tab-br" aria-selected="true" aria-controls="panel-br">Business</button>
+        <button role="tab" id="tab-fr" aria-selected="false" aria-controls="panel-fr">Functional</button>
+        <button role="tab" id="tab-nfr" aria-selected="false" aria-controls="panel-nfr">Non-functional</button>
+        <button role="tab" id="tab-us" aria-selected="false" aria-controls="panel-us">User stories</button>
+      </div>
+
+      <div role="tabpanel" id="panel-br" aria-labelledby="tab-br" class="table-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Requirement</th><th>Traces to</th></tr></thead>
+          <tbody>
+            <tr><td class="num">BR-01</td><td>Reduce the cancellation rate from 14% to below 7% within six months of go-live</td><td>Problem statement</td></tr>
+            <tr><td class="num">BR-02</td><td>Cut avoidable out-of-stock cancellations by at least 80%</td><td>Stock sync delay</td></tr>
+            <tr><td class="num">BR-03</td><td>Reduce cancellation contacts to support by 50%</td><td>No self-service cancel</td></tr>
+            <tr><td class="num">BR-04</td><td>Report cancellation reasons daily without manual tagging</td><td>Free-text reasons</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div role="tabpanel" id="panel-fr" aria-labelledby="tab-fr" class="table-scroll" hidden>
+        <table>
+          <thead><tr><th>ID</th><th>The system shall…</th><th>MoSCoW</th></tr></thead>
+          <tbody>
+            <tr><td class="num">FR-01</td><td>Update stock on web and app within 1 minute of any warehouse change</td><td><span class="pill p-must">Must</span></td></tr>
+            <tr><td class="num">FR-02</td><td>Reserve stock for an order the moment payment is approved</td><td><span class="pill p-must">Must</span></td></tr>
+            <tr><td class="num">FR-03</td><td>Let customers cancel an order themselves until it is picked</td><td><span class="pill p-must">Must</span></td></tr>
+            <tr><td class="num">FR-06</td><td>Require a cancellation reason from a fixed list</td><td><span class="pill p-must">Must</span></td></tr>
+            <tr><td class="num">FR-04</td><td>Show a delivery estimate based on postcode and warehouse load</td><td><span class="pill p-should">Should</span></td></tr>
+            <tr><td class="num">FR-05</td><td>Offer another payment method when a card is declined, before cancelling</td><td><span class="pill p-should">Should</span></td></tr>
+            <tr><td class="num">FR-07</td><td>Provide a daily cancellation dashboard by reason, channel and payment</td><td><span class="pill p-should">Should</span></td></tr>
+            <tr><td class="num">FR-08</td><td>Notify customers if dispatch will miss the promised date</td><td><span class="pill p-could">Could</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div role="tabpanel" id="panel-nfr" aria-labelledby="tab-nfr" class="table-scroll" hidden>
+        <table>
+          <thead><tr><th>ID</th><th>Requirement</th></tr></thead>
+          <tbody>
+            <tr><td class="num">NFR-01</td><td>Stock sync latency: 99% of updates within 60 seconds</td></tr>
+            <tr><td class="num">NFR-02</td><td>Self-service cancel available 99.5% of the time</td></tr>
+            <tr><td class="num">NFR-03</td><td>Checkout page loads in under 2 seconds</td></tr>
+            <tr><td class="num">NFR-04</td><td>Payment data handling stays PCI DSS compliant</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div role="tabpanel" id="panel-us" aria-labelledby="tab-us" class="stories" hidden>
+        <div class="story">
+          <div class="id">US-01 · Self-service cancel</div>
+          <blockquote>As a customer, I want to cancel my order in the app, so that I don't have to wait for support.</blockquote>
+          <ul>
+            <li><b>Given</b> my order is not picked, <b>when</b> I tap "Cancel order" and pick a reason, <b>then</b> it is cancelled and confirmed within 1 minute.</li>
+            <li><b>Given</b> my order is already picked, <b>then</b> the cancel button is hidden and I see how to return it.</li>
+            <li><b>Given</b> I cancel, <b>then</b> my refund starts automatically with an expected date.</li>
+          </ul>
+        </div>
+        <div class="story">
+          <div class="id">US-02 · Accurate stock</div>
+          <blockquote>As a customer, I want to see only items that are really in stock, so that my order is not cancelled later.</blockquote>
+          <ul><li><b>Given</b> stock reaches zero in the warehouse, <b>when</b> I view the item within 1 minute, <b>then</b> it shows "Out of stock" and cannot be added to the basket.</li></ul>
+        </div>
+        <div class="story">
+          <div class="id">US-03 · Payment retry</div>
+          <blockquote>As a customer, I want to try another payment method if my card is declined, so that I don't lose my order.</blockquote>
+          <ul><li><b>Given</b> my card is declined, <b>when</b> I return to checkout, <b>then</b> my basket is kept for 30 minutes and I can choose another method.</li></ul>
+        </div>
+        <div class="story">
+          <div class="id">US-04 · Cancellation dashboard</div>
+          <blockquote>As the Operations Manager, I want a daily view of cancellations by reason, so that I can spot problems the same day.</blockquote>
+          <ul><li><b>Given</b> it is 8:00 each morning, <b>then</b> the dashboard shows yesterday's cancellations by reason, channel and payment method.</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="solution">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">6 · Future state and recommendation</div>
+        <h2>Recommend targeted system fixes: 6–7% in four months</h2>
+        <p>Option B fixes all three causes at a fraction of a replatform's cost. It saves about $27,000 a month in handling alone, so it pays back in under five months.</p>
+      </div>
+      <h3 style="margin-bottom:12px">To-Be order flow</h3>
+      <ol class="tobe">
+        <li>Customer sees live stock and a postcode-based delivery estimate.</li>
+        <li>Stock is reserved the moment payment is approved.</li>
+        <li>A declined card keeps the basket for 30 minutes with other payment options.</li>
+        <li>Until picking, the customer can cancel in two taps, choosing a reason.</li>
+        <li>If dispatch will miss the promised date, the customer is told automatically.</li>
+        <li>Cancellation data flows to a daily dashboard.</li>
+      </ol>
+      <h3 style="margin:32px 0 12px">Solution options</h3>
+      <div class="options">
+        <div class="option">
+          <h3>A. Quick fixes</h3>
+          <p>Tune fraud rules, fix delivery-estimate text, add a reason dropdown.</p>
+          <dl><dt>Cost</dt><dd>$15,000</dd><dt>Time</dt><dd>1 month</dd><dt>Cancel rate</dt><dd>10–11%</dd></dl>
+          <p><b style="color:var(--ink)">Risk:</b> leaves stock and self-service gaps open.</p>
+        </div>
+        <div class="option rec">
+          <span class="badge">Recommended</span>
+          <h3>B. Targeted system fixes</h3>
+          <p>Option A plus real-time stock sync, reservation, self-service cancel, payment retry and a dashboard.</p>
+          <dl><dt>Cost</dt><dd>$120,000</dd><dt>Time</dt><dd>4 months</dd><dt>Cancel rate</dt><dd>6–7%</dd></dl>
+          <p><b style="color:var(--ink)">Risk:</b> integration work with the new inventory system.</p>
+        </div>
+        <div class="option">
+          <h3>C. Replace order system</h3>
+          <p>A new platform covering inventory, orders and payments.</p>
+          <dl><dt>Cost</dt><dd>$650,000</dd><dt>Time</dt><dd>12–18 months</dd><dt>Cancel rate</dt><dd>5–6%</dd></dl>
+          <p><b style="color:var(--ink)">Risk:</b> losses continue through a long build.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="delivery">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">7 · Delivery</div>
+        <h2>All fixes live by March 2027, measured through May</h2>
+      </div>
+      <div class="road">
+        <div class="phase"><h3>1. Quick fixes</h3><div class="when">Dec 2026</div><p>Fraud rule tuning, fixed reason list, honest delivery text.</p></div>
+        <div class="phase"><h3>2. Stock accuracy</h3><div class="when">Jan–Feb 2027</div><p>Real-time sync and stock reservation, after a 2-week spike.</p></div>
+        <div class="phase"><h3>3. Self-service</h3><div class="when">Mar 2027</div><p>Customer cancel, payment retry, delay alerts.</p></div>
+        <div class="phase"><h3>4. Measure and tune</h3><div class="when">Apr–May 2027</div><p>Track KPIs against the 7% goal and adjust.</p></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:40px">
+        <div style="min-width:0">
+          <h3 style="margin-bottom:12px">KPIs</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>KPI</th><th>Oct 2026</th><th>May 2027</th></tr></thead>
+              <tbody>
+                <tr><td>Cancellation rate</td><td class="num">14.0%</td><td class="num">&lt;7%</td></tr>
+                <tr><td>Out-of-stock cancels / month</td><td class="num">1,344</td><td class="num">&lt;270</td></tr>
+                <tr><td>Card decline rate</td><td class="num">9%</td><td class="num">≤4%</td></tr>
+                <tr><td>Cancel contacts / month</td><td class="num">2,128</td><td class="num">&lt;1,064</td></tr>
+                <tr><td>Delivered on promised date</td><td class="num">41%</td><td class="num">90%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="min-width:0">
+          <h3 style="margin-bottom:12px">Risks</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Risk</th><th>Level</th><th>Mitigation</th></tr></thead>
+              <tbody>
+                <tr><td>Inventory system can't do real-time sync</td><td><span class="pill p-high">High</span></td><td>2-week technical spike first</td></tr>
+                <tr><td>IT capacity shared with other projects</td><td><span class="pill p-high">High</span></td><td>Agree dedicated sprint capacity</td></tr>
+                <tr><td>Looser fraud rules raise chargebacks</td><td><span class="pill p-med">Medium</span></td><td>Small steps, weekly Finance review</td></tr>
+                <tr><td>Self-service raises cancels at first</td><td><span class="pill p-low">Low</span></td><td>Offer "Change delivery date"</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="portfolio">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Portfolio</div>
+        <h2>Deliverables to build from this case</h2>
+        <p>Tick them off as you make each one. <span class="progress" id="progress">0 of 8 done</span></p>
+      </div>
+      <ul class="checks">
+        <li><label><input type="checkbox" id="d1"><span>Project charter<small>Sections 1–2</small></span></label></li>
+        <li><label><input type="checkbox" id="d2"><span>Stakeholder register and RACI<small>Section 2</small></span></label></li>
+        <li><label><input type="checkbox" id="d3"><span>As-Is process map in BPMN (draw.io, Visio, Lucidchart)<small>Section 3</small></span></label></li>
+        <li><label><input type="checkbox" id="d4"><span>Analysis workbook or SQL, with a Power BI or Tableau dashboard<small>Section 4</small></span></label></li>
+        <li><label><input type="checkbox" id="d5"><span>Business requirements document with traceability<small>Section 5</small></span></label></li>
+        <li><label><input type="checkbox" id="d6"><span>User stories in Jira or Trello<small>Section 5</small></span></label></li>
+        <li><label><input type="checkbox" id="d7"><span>To-Be process map and options analysis<small>Section 6</small></span></label></li>
+        <li><label><input type="checkbox" id="d8"><span>10-slide recommendation deck for the sponsor<small>Sections 1, 4, 6, 7</small></span></label></li>
+      </ul>
+      <div class="panel" style="margin-top:24px">
+        <h3>Telling it in an interview</h3>
+        <p style="margin-top:8px; color:var(--muted)">Use STAR. <b style="color:var(--ink)">Situation:</b> cancellations at an online retailer doubled to 14%. <b style="color:var(--ink)">Task:</b> find why and recommend a fix. <b style="color:var(--ink)">Action:</b> interviews, process mapping, data analysis, requirements, options. <b style="color:var(--ink)">Result:</b> a $120,000 plan projected to bring the rate under 7% within six months.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">ShopLane is a fictional company created for business analysis practice. All names and figures are sample data.</div>
+</footer>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.tabIndex = i === 0 ? 0 : -1;
+    t.addEventListener('click', function () { select(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var next = tabs[(i + d + tabs.length) % tabs.length];
+      select(next); next.focus();
+    });
+  });
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.checks input'));
+  var KEY = 'shoplane-ba-checks';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  function update() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    document.getElementById('progress').textContent = done + ' of ' + boxes.length + ' done';
+  }
+  var apiOn = false;
+  boxes.forEach(function (b) {
+    if (saved[b.id]) b.checked = true;
+    b.addEventListener('change', function () {
+      saved[b.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      update();
+      if (apiOn) {
+        fetch('/api/checklist/' + b.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ done: b.checked })
+        }).catch(function () {});
+      }
+    });
+  });
+  update();
+
+  // Live data: when the page is served by the ShopLane API (npm start),
+  // pull headline numbers from it. Opened as a plain file, the static numbers stay.
+  if (location.protocol === 'file:') return;
+  var fmt = function (n) { return n.toLocaleString('en-US'); };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  fetch('/api/analytics/summary')
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (s) {
+      apiOn = true;
+      var live = document.getElementById('live');
+      live.classList.add('on');
+      live.querySelector('span').textContent = 'Live API';
+      document.getElementById('live-rate').textContent = s.cancellationRatePct.toFixed(1) + '%';
+      var parts = s.month.split('-');
+      document.getElementById('live-month').textContent = MONTHS[Number(parts[1]) - 1] + ' ' + parts[0];
+      document.getElementById('live-cost').textContent = '$' + fmt(s.estimatedHandlingCostUsd);
+      var groups = { delivery_too_slow: 0, payment_declined: 0, out_of_stock: 0, other: 0 };
+      var total = 0;
+      s.reasons.forEach(function (r) {
+        var key = groups.hasOwnProperty(r.reason) ? r.reason : 'other';
+        groups[key] += r.estimatedFullVolume;
+        total += r.estimatedFullVolume;
+      });
+      Object.keys(groups).forEach(function (k) {
+        var count = document.querySelector('[data-reason="' + k + '"]');
+        if (count) count.textContent = fmt(groups[k]);
+        var bar = document.querySelector('[data-share="' + k + '"]');
+        if (bar && total) {
+          var pct = Math.round(groups[k] / total * 100);
+          bar.style.width = pct + '%';
+          bar.textContent = k === 'other' ? '' : pct + '%';
+        }
+      });
+      return fetch('/api/checklist').then(function (r) { return r.json(); });
+    })
+    .then(function (c) {
+      if (!c) return;
+      c.data.forEach(function (item) {
+        var b = document.getElementById(item.id);
+        if (b) b.checked = item.done;
+      });
+      update();
+    })
+    .catch(function () { /* API not running: keep static content */ });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "shoplane-ba-api",
+  "version": "1.0.0",
+  "description": "REST API for the ShopLane order cancellations business analysis case study",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node -e \"require('./src/store').reset(); console.log('Database re-seeded')\"",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
